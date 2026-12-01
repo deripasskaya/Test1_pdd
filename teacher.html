@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ответы учеников · Unit 1</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .teacher-wrap{max-width:720px;margin:50px auto;padding:0 18px}
+  .teacher-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px;box-shadow:var(--shadow)}
+  .teacher-card img{height:86px;width:auto;display:block;margin-bottom:18px}
+  .teacher-card h1{font-size:28px;letter-spacing:-.02em;margin-bottom:8px}
+  .teacher-card p{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:16px}
+  .teacher-card .btn{display:inline-block;text-decoration:none}
+  .teacher-note{background:#f4f8ff;border:1px solid #cfe0ff;border-radius:12px;padding:14px 16px;font-size:13px;color:#33415c;line-height:1.5}
+  code{background:#eef3fb;border-radius:5px;padding:2px 5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="teacher-wrap">
+  <div class="teacher-card">
+    <img src="img/logo.png" alt="Автошкола Проспект">
+    <h1>Ответы учеников</h1>
+    <p>Здесь открывается Google Таблица, в которую автоматически попадают работы.</p>
+    <a class="btn primary" id="sheetLink" href="#" target="_blank" rel="noopener">Открыть таблицу ответов</a>
+    <p class="teacher-note" id="setupNote" hidden>
+      Таблица ещё не подключена. Создайте Google Таблицу и Apps Script по инструкции
+      в <code>README.md</code>, затем укажите <code>sheetUrl</code> в <code>config.js</code>.
+    </p>
+  </div>
+</div>
+<script src="config.js"></script>
+<script>
+  (() => {
+    const url = (window.TEST_CONFIG && window.TEST_CONFIG.sheetUrl) || "";
+    const link = document.getElementById("sheetLink");
+    if (url) link.href = url;
+    else {
+      link.hidden = true;
+      document.getElementById("setupNote").hidden = false;
+    }
+  })();
+</script>
+</body>
+</html>

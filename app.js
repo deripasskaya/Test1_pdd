@@ -86,6 +86,7 @@
   const CONFIG = window.TEST_CONFIG || {};
   const STATIC_MODE = CONFIG.mode === "static" || /\.github\.io$/i.test(location.hostname);
   const TEACHER_EMAIL = CONFIG.teacherEmail || "";
+  const SHEET_URL = CONFIG.submitUrl || "";
   const TOTAL = 49; // 6 + 25 + 18
   // Вес для прогресс-бара: рисунки 1 и 4 дают больше, пункты блока 2 — меньше.
   const WEIGHTS = { q1: 10, q2: 3, q3: 5, q4: 10, q5: 5, q6: 2, fault: 1, number: 1 };
@@ -518,7 +519,20 @@
     if (!validateStudent(payload)) return;
     const c = counts();
     const left = TOTAL - c.total;
-    const finish = () => (STATIC_MODE ? showStaticReady(payload) : doSubmit(payload));
+    const finish = () => {
+      if (!STATIC_MODE) return doSubmit(payload);
+      if (!SHEET_URL) {
+        openModal(
+          "Приём ответов ещё не подключён",
+          "Преподаватель настраивает таблицу ответов. Попробуйте позже.",
+          "Понятно",
+          null,
+          ""
+        );
+        return;
+      }
+      return submitToSheet(payload);
+    };
     if (left > 0) {
       openModal(
         "Остались незаполненные задания",
@@ -697,6 +711,57 @@
 
 <footer>Unit 1 · ПДД · копия ответов ученика</footer>
 </body></html>`;
+  }
+
+  function makeId() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(16).slice(2, 8)}`;
+  }
+
+  async function submitToSheet(payload) {
+    const id = makeId();
+    payload.id = id;
+    setLoading(true);
+    try {
+      // Apps Script принимает text/plain без preflight; ответ opaque, но запись создаётся.
+      await fetch(SHEET_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+      });
+      state.lastPayload = payload;
+      state.lastId = id;
+      showSheetSuccess(payload, id);
+    } catch (e) {
+      openModal(
+        "Не удалось отправить",
+        "Проверьте интернет и попробуйте ещё раз. Если не получится — скачайте PDF с ответами.",
+        "Скачать PDF",
+        () => downloadPdf(payload),
+        "Закрыть"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function showSheetSuccess(payload, id) {
+    $("#quiz").hidden = true;
+    $(".topnav").hidden = true;
+    $(".stickybar").hidden = true;
+    const box = $("#success");
+    box.hidden = false;
+    $("#successTitle").textContent = "Работа отправлена";
+    $("#successLead").textContent = "Ответы ушли преподавателю в таблицу.";
+    $("#successId").hidden = false;
+    $("#successId").textContent = id;
+    $("#successName").textContent = payload.student.name;
+    $("#emailCopy").hidden = true;
+    $("#successHint").textContent = "Копию ответов можно скачать в PDF.";
+    $("#downloadCopy").onclick = () => downloadPdf(payload, id);
+    window.scrollTo(0, 0);
   }
 
   function showStaticReady(payload) {

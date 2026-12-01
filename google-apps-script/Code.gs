@@ -1,0 +1,136 @@
+/**
+ * Unit 1 — приём ответов из статического сайта в Google Таблицу.
+ *
+ * Как подключить:
+ * 1. Создайте Google Таблицу.
+ * 2. Расширения → Apps Script.
+ * 3. Удалите код и вставьте этот файл.
+ * 4. Сохраните, затем Развернуть → Новое развёртывание → Веб-приложение.
+ *    Выполнять от имени: Я. Доступ: Все.
+ * 5. Скопируйте URL, который заканчивается на /exec.
+ * 6. Вставьте его в config.js сайта в поле submitUrl.
+ */
+
+const SHEET_NAME = "Ответы";
+const FOLDER_NAME = "Unit1 ответы";
+
+const HEADERS = [
+  "ID", "Дата", "Имя",
+  "Q1 элементы", "Q1 рисунок",
+  "Q2",
+  "Q3 Тёмное", "Q3 Недостаточная", "Q3 Ограниченная",
+  "Q4 элементы", "Q4 рисунок",
+  "Q5 Разрешённая масса", "Q5 Снаряжённая масса", "Q5 Фактическая масса",
+  "Q6",
+  "Неисправности", "Цифры",
+];
+
+function doPost(e) {
+  try {
+    const data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const a = data.answers || {};
+    const name = String((data.student && data.student.name) || "").trim();
+    if (!name) return json_({ ok: false, error: "no name" });
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(SHEET_NAME);
+    if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(HEADERS);
+      sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+      sheet.setFrozenRows(1);
+    }
+
+    const folder = getFolder_();
+    const q1 = saveImage_(folder, a.q1 && a.q1.image, `${data.id || "work"}-q1`);
+    const q4 = saveImage_(folder, a.q4 && a.q4.image, `${data.id || "work"}-q4`);
+
+    const row = [
+      data.id || "",
+      new Date(),
+      name,
+      (a.q1 && a.q1.labels) || "",
+      q1,
+      a.q2 === "left" ? "Вариант 1" : a.q2 === "right" ? "Вариант 2" : "",
+      join_(a.q3 && a.q3.dark),
+      join_(a.q3 && a.q3.lowVis),
+      join_(a.q3 && a.q3.limVis),
+      (a.q4 && a.q4.labels) || "",
+      q4,
+      join_(a.q5 && a.q5.maxMass),
+      join_(a.q5 && a.q5.curbMass),
+      join_(a.q5 && a.q5.actualMass),
+      a.q6 || "",
+      formatFaults_(a.faults),
+      formatNumbers_(a.numbers),
+    ];
+    sheet.appendRow(row);
+
+    const rowIndex = sheet.getLastRow();
+    const rowUrl = `${ss.getUrl()}#gid=${sheet.getSheetId()}&range=A${rowIndex}`;
+    try {
+      MailApp.sendEmail(
+        Session.getEffectiveUser().getEmail(),
+        `Unit 1: ${name}`,
+        `Новая работа.\n\nУченик: ${name}\nID: ${data.id || ""}\nТаблица: ${rowUrl}`
+      );
+    } catch (mailErr) {
+      // Письмо не критично: ответы уже в таблице.
+    }
+
+    return json_({ ok: true, id: data.id || "", row: rowIndex });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  }
+}
+
+function doGet() {
+  return json_({ ok: true, service: "Unit1" });
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getFolder_() {
+  const it = DriveApp.getFoldersByName(FOLDER_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function saveImage_(folder, dataUrl, name) {
+  if (!dataUrl || typeof dataUrl !== "string") return "";
+  const m = /^data:image\/(png|jpeg|jpg);base64,(.+)$/.exec(dataUrl);
+  if (!m) return "";
+  const mime = m[1] === "jpg" ? "image/jpeg" : `image/${m[1]}`;
+  const ext = m[1] === "jpeg" || m[1] === "jpg" ? "jpg" : "png";
+  const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), mime, `${name}.${ext}`);
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getUrl();
+}
+
+function join_(value) {
+  if (Array.isArray(value)) return value.join(", ");
+  return value || "";
+}
+
+function formatFaults_(faults) {
+  if (!faults) return "";
+  const parts = [];
+  for (let i = 1; i <= 25; i++) {
+    const v = faults[String(i)];
+    if (v) parts.push(`${i}:${v}`);
+  }
+  return parts.join("; ");
+}
+
+function formatNumbers_(numbers) {
+  if (!numbers) return "";
+  const parts = [];
+  for (let i = 1; i <= 18; i++) {
+    const v = numbers[String(i)];
+    if (v) parts.push(`${i}:${v}`);
+  }
+  return parts.join("; ");
+}
