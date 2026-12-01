@@ -105,6 +105,11 @@ function ensureSheet_(ss) {
     : sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
   if (header.join("|") !== HEADERS.join("|")) {
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    // Колонки с текстом ответов держим текстовыми: иначе Google Таблицы
+    // превращают «1:60» в время «2:00» и портят ответ.
+    [4, 10, 16, 17].forEach((col) => {
+      sheet.getRange(1, col, Math.max(sheet.getMaxRows(), 2), 1).setNumberFormat("@");
+    });
   }
   sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
   sheet.setFrozenRows(1);
@@ -129,7 +134,9 @@ function saveImage_(folder, dataUrl, name) {
   const ext = m[1] === "jpeg" || m[1] === "jpg" ? "jpg" : "png";
   const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), mime, `${name}.${ext}`);
   const file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  // Ссылка на рисунок есть только в таблице. Если нужно, чтобы рисунок
+  // открывался у всех по ссылке — раскомментируйте строку ниже.
+  // file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return file.getUrl();
 }
 
@@ -143,7 +150,7 @@ function formatFaults_(faults) {
   const parts = [];
   for (let i = 1; i <= 25; i++) {
     const v = faults[String(i)];
-    if (v) parts.push(`${i}:${v}`);
+    if (v) parts.push(`№${i}: ${v}`);
   }
   return parts.join("; ");
 }
@@ -153,7 +160,7 @@ function formatNumbers_(numbers) {
   const parts = [];
   for (let i = 1; i <= 18; i++) {
     const v = numbers[String(i)];
-    if (v) parts.push(`${i}:${v}`);
+    if (v) parts.push(`№${i}: ${v}`);
   }
   return parts.join("; ");
 }
