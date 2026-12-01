@@ -194,11 +194,24 @@
     }
 
     pos(e) {
+      return this.posXY(e.clientX, e.clientY);
+    }
+
+    posXY(clientX, clientY) {
       const r = this.canvas.getBoundingClientRect();
       return {
-        x: (e.clientX - r.left) * (this.canvas.width / r.width),
-        y: (e.clientY - r.top) * (this.canvas.height / r.height),
+        x: (clientX - r.left) * (this.canvas.width / r.width),
+        y: (clientY - r.top) * (this.canvas.height / r.height),
       };
+    }
+
+    begin(p) {
+      this.snapshot();
+      this.drawing = true;
+      this.hasDrawing = true;
+      this.ctx.beginPath();
+      this.ctx.moveTo(p.x, p.y);
+      updateProgress();
     }
 
     strokeTo(p) {
@@ -213,27 +226,46 @@
 
     bind() {
       const c = this.canvas;
+      const isTouch = (e) => e.pointerType === "touch";
       c.addEventListener("pointerdown", (e) => {
-        if (this.photo) return;
+        if (this.photo || isTouch(e)) return;
         e.preventDefault();
-        this.snapshot();
-        this.drawing = true;
-        this.hasDrawing = true;
-        const p = this.pos(e);
-        this.ctx.beginPath();
-        this.ctx.moveTo(p.x, p.y);
+        this.begin(this.pos(e));
         c.setPointerCapture(e.pointerId);
-        updateProgress();
       });
       c.addEventListener("pointermove", (e) => {
-        if (!this.drawing) return;
+        if (!this.drawing || isTouch(e)) return;
         e.preventDefault();
         this.strokeTo(this.pos(e));
       });
-      const stop = () => { this.drawing = false; };
+      const stop = (e) => {
+        if (isTouch(e)) return;
+        this.drawing = false;
+      };
       c.addEventListener("pointerup", stop);
       c.addEventListener("pointercancel", stop);
       c.addEventListener("pointerleave", stop);
+
+      // Касания обрабатываем отдельно: так прокрутка страницы не перехватывает
+      // линию, когда ведёшь пальцем сверху вниз.
+      const point = (e) => e.touches[0] || e.changedTouches[0];
+      c.addEventListener("touchstart", (e) => {
+        if (this.photo || e.touches.length !== 1) return;
+        e.preventDefault();
+        const t = point(e);
+        this.begin(this.posXY(t.clientX, t.clientY));
+      }, { passive: false });
+      c.addEventListener("touchmove", (e) => {
+        if (!this.drawing || e.touches.length !== 1) return;
+        e.preventDefault();
+        const t = point(e);
+        this.strokeTo(this.posXY(t.clientX, t.clientY));
+      }, { passive: false });
+      const touchStop = (e) => {
+        if (!e.touches || e.touches.length === 0) this.drawing = false;
+      };
+      c.addEventListener("touchend", touchStop);
+      c.addEventListener("touchcancel", touchStop);
 
       $$(".swatch", this.root).forEach((b) => {
         b.addEventListener("click", () => {
