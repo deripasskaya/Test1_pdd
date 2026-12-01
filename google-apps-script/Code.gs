@@ -1,6 +1,10 @@
 /**
  * Unit 1 — приём ответов из статического сайта в Google Таблицу.
  *
+ * ВАЖНО: вставляйте код целиком, БЕЗ обёртки function myFunction() { ... }.
+ * doGet и doPost должны быть функциями верхнего уровня, иначе Google
+ * отвечает «Не удалось найти функцию скрипта: doGet».
+ *
  * Как подключить:
  * 1. Создайте Google Таблицу.
  * 2. Расширения → Apps Script.
@@ -13,6 +17,10 @@
 
 const SHEET_NAME = "Ответы";
 const FOLDER_NAME = "Unit1 ответы";
+
+// Необязательно. Нужен только если скрипт создан отдельно, а не через
+// «Расширения → Apps Script» внутри таблицы. Тогда вставьте ID таблицы.
+const SPREADSHEET_ID = "";
 
 const HEADERS = [
   "ID", "Дата", "Имя",
@@ -32,14 +40,8 @@ function doPost(e) {
     const name = String((data.student && data.student.name) || "").trim();
     if (!name) return json_({ ok: false, error: "no name" });
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sheet = ss.getSheetByName(SHEET_NAME);
-    if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow(HEADERS);
-      sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
-      sheet.setFrozenRows(1);
-    }
+    const ss = openSheet_();
+    const sheet = ensureSheet_(ss);
 
     const folder = getFolder_();
     const q1 = saveImage_(folder, a.q1 && a.q1.image, `${data.id || "work"}-q1`);
@@ -88,6 +90,25 @@ function doPost(e) {
 
 function doGet() {
   return json_({ ok: true, service: "Unit1" });
+}
+
+function openSheet_() {
+  return SPREADSHEET_ID
+    ? SpreadsheetApp.openById(SPREADSHEET_ID)
+    : SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function ensureSheet_(ss) {
+  const sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  const header = sheet.getLastRow() === 0
+    ? []
+    : sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
+  if (header.join("|") !== HEADERS.join("|")) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  }
+  sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+  sheet.setFrozenRows(1);
+  return sheet;
 }
 
 function json_(obj) {
