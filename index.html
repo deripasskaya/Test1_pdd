@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контрольная работа · ПДД · Unit 1</title>
+<meta name="description" content="Интерактивная контрольная работа по ПДД: общие положения, неисправности, цифры.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-brand">
+      <span class="hero-badge">ПДД · Unit 1</span>
+      <img class="school-logo" src="img/logo.png" alt="Автошкола Проспект">
+    </div>
+    <h1>Контрольная работа</h1>
+    <p class="hero-sub">Общие положения · Неисправности · Цифры</p>
+    <div class="hero-meta">
+      <span>49 заданий</span>
+      <span>3 блока</span>
+      <span>отправка преподавателю</span>
+    </div>
+  </div>
+</header>
+
+<nav class="topnav" aria-label="Навигация по работе">
+  <div class="topnav-inner">
+    <div class="tabs">
+      <a href="#chapter" class="tab">Глава 1 <span class="tab-count" data-count="chapter">0/6</span></a>
+      <a href="#faults" class="tab">Неисправности <span class="tab-count" data-count="faults">0/25</span></a>
+      <a href="#numbers" class="tab">Цифры <span class="tab-count" data-count="numbers">0/18</span></a>
+    </div>
+    <div class="nav-progress" aria-hidden="true"><span id="navBar"></span></div>
+  </div>
+</nav>
+
+<main id="quiz">
+  <section class="card student-card">
+    <div class="student-copy">
+      <h2>Перед началом</h2>
+      <p>Укажите имя и фамилию — так преподаватель найдёт вашу работу.</p>
+    </div>
+    <div class="student-fields">
+      <label class="field">
+        <span>Имя и фамилия</span>
+        <input id="studentName" type="text" autocomplete="name" placeholder="Например: Иван Петров" maxlength="120">
+      </label>
+    </div>
+  </section>
+
+  <!-- ================= ГЛАВА 1 ================= -->
+  <section id="chapter" class="block">
+    <header class="block-head">
+      <div>
+        <span class="eyebrow">Блок 1 · 6 заданий</span>
+        <h2>Глава 1. Общие положения</h2>
+      </div>
+      <div class="block-stat"><b data-count="chapter">0</b> / 6</div>
+    </header>
+
+    <article class="qcard" id="q1">
+      <div class="qhead">
+        <span class="qnum">1</span>
+        <h3>Нарисуйте схематично городскую дорогу с двумя проезжими частями и четырьмя полосами движения. Перечислите все элементы дороги в поле ниже.</h3>
+      </div>
+      <div class="drawing" data-key="q1">
+        <div class="draw-toolbar">
+          <div class="swatches" role="group" aria-label="Цвет">
+            <button type="button" class="swatch is-active" data-color="#14213d" style="--c:#14213d" aria-label="Чёрный"></button>
+            <button type="button" class="swatch" data-color="#2563eb" style="--c:#2563eb" aria-label="Синий"></button>
+            <button type="button" class="swatch" data-color="#ef4444" style="--c:#ef4444" aria-label="Красный"></button>
+            <button type="button" class="swatch" data-color="#10b981" style="--c:#10b981" aria-label="Зелёный"></button>
+          </div>
+          <label class="width-control">Толщина
+            <input type="range" min="2" max="10" value="3" data-width>
+          </label>
+          <button type="button" class="tool" data-act="undo">Отменить</button>
+          <button type="button" class="tool" data-act="clear">Очистить</button>
+        </div>
+        <canvas width="900" height="480" aria-label="Поле для рисования схемы"></canvas>
+        <div class="draw-hint">Можно нарисовать мышью или пальцем. Если удобнее на бумаге — прикрепите фото.</div>
+        <div class="photo-row">
+          <label class="filebtn">Прикрепить фото
+            <input type="file" accept="image/*" hidden>
+          </label>
+          <span class="photo-name"></span>
+          <button type="button" class="tool ghost" data-act="remove-photo" hidden>Убрать фото</button>
+          <img class="photo-preview" alt="Прикреплённое фото" hidden>
+        </div>
+        <label class="field">
+          <span>Элементы дороги</span>
+          <textarea data-labels="q1" rows="2" placeholder="Перечислите элементы, которые обозначили на схеме"></textarea>
+        </label>
+      </div>
+    </article>
+
+    <article class="qcard" id="q2">
+      <div class="qhead">
+        <span class="qnum">2</span>
+        <h3>Выберите перекресток с двумя пересечениями проезжих частей.</h3>
+      </div>
+      <div class="choice-grid">
+        <label class="choice">
+          <input type="radio" name="q2" value="left">
+          <img src="img/q2_left.png?v=2" alt="Вариант 1">
+          <span class="choice-label">Вариант 1</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="q2" value="right">
+          <img src="img/q2_right.png" alt="Вариант 2">
+          <span class="choice-label">Вариант 2</span>
+        </label>
+      </div>
+      <details class="tip">
+        <summary>Памятка</summary>
+        <p>Пересечений столько, сколько проезжих частей на поперечной дороге. Количество пересечений считаем из-за руля автомобиля, не с вертолёта! При этом количество пересечений не зависит от того, куда мы повернём на перекрёстке.</p>
+      </details>
+    </article>
+
+    <article class="qcard" id="q3">
+      <div class="qhead">
+        <span class="qnum">3</span>
+        <h3>Подберите условия для каждого термина</h3>
+      </div>
+      <p class="dnd-help">Перетащите условия к терминам. На телефоне: нажмите на условие, затем на термин. Каждому термину подходит несколько условий.</p>
+      <div class="dnd" data-dnd="q3">
+        <div class="dnd-pool" data-drop="pool" aria-label="Условия">
+          <div class="chip" draggable="true" data-letter="А"><b>А)</b>&nbsp;меньше 300 метров<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Б"><b>Б)</b>&nbsp;Ночь<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="В"><b>В)</b>&nbsp;Крутой поворот дороги в горах<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Г"><b>Г)</b>&nbsp;Ливень<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Д"><b>Д)</b>&nbsp;Выезд из двора, который заставлен грузовиками<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Е"><b>Е)</b>&nbsp;Время после вечерних сумерек<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+        </div>
+        <div class="dnd-terms">
+          <div class="term-drop" data-term="dark">
+            <div class="term-title">Тёмное время суток</div>
+            <div class="dropzone" data-term="dark" data-drop="zone"></div>
+          </div>
+          <div class="term-drop" data-term="lowVis">
+            <div class="term-title">Недостаточная видимость</div>
+            <div class="dropzone" data-term="lowVis" data-drop="zone"></div>
+          </div>
+          <div class="term-drop" data-term="limVis">
+            <div class="term-title">Ограниченная видимость</div>
+            <div class="dropzone" data-term="limVis" data-drop="zone"></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="qcard" id="q4">
+      <div class="qhead">
+        <span class="qnum">4</span>
+        <h3>Нарисуйте схематично дорогу с одной проезжей частью и шестью полосами движения вне населенного пункта. Перечислите все элементы дороги в поле ниже.</h3>
+      </div>
+      <div class="drawing" data-key="q4">
+        <div class="draw-toolbar">
+          <div class="swatches" role="group" aria-label="Цвет">
+            <button type="button" class="swatch is-active" data-color="#14213d" style="--c:#14213d" aria-label="Чёрный"></button>
+            <button type="button" class="swatch" data-color="#2563eb" style="--c:#2563eb" aria-label="Синий"></button>
+            <button type="button" class="swatch" data-color="#ef4444" style="--c:#ef4444" aria-label="Красный"></button>
+            <button type="button" class="swatch" data-color="#10b981" style="--c:#10b981" aria-label="Зелёный"></button>
+          </div>
+          <label class="width-control">Толщина
+            <input type="range" min="2" max="10" value="3" data-width>
+          </label>
+          <button type="button" class="tool" data-act="undo">Отменить</button>
+          <button type="button" class="tool" data-act="clear">Очистить</button>
+        </div>
+        <canvas width="900" height="480" aria-label="Поле для рисования схемы"></canvas>
+        <div class="draw-hint">Можно нарисовать мышью или пальцем. Если удобнее на бумаге — прикрепите фото.</div>
+        <div class="photo-row">
+          <label class="filebtn">Прикрепить фото
+            <input type="file" accept="image/*" hidden>
+          </label>
+          <span class="photo-name"></span>
+          <button type="button" class="tool ghost" data-act="remove-photo" hidden>Убрать фото</button>
+          <img class="photo-preview" alt="Прикреплённое фото" hidden>
+        </div>
+        <label class="field">
+          <span>Элементы дороги</span>
+          <textarea data-labels="q4" rows="2" placeholder="Перечислите элементы, которые обозначили на схеме"></textarea>
+        </label>
+      </div>
+    </article>
+
+    <article class="qcard" id="q5">
+      <div class="qhead">
+        <span class="qnum">5</span>
+        <h3>Подберите условия для каждого термина</h3>
+      </div>
+      <p class="dnd-help">Перетащите условия к терминам. На телефоне: нажмите на условие, затем на термин. Каждому термину подходит несколько условий.</p>
+      <div class="dnd" data-dnd="q5">
+        <div class="dnd-pool" data-drop="pool" aria-label="Условия">
+          <div class="chip" draggable="true" data-letter="А"><b>А)</b>&nbsp;Максимальная масса с грузом водителем и пассажирами<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Б"><b>Б)</b>&nbsp;Масса автомобиля с водителем и пассажиром<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="В"><b>В)</b>&nbsp;Масса пустого автомобиля с полным баком<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Г"><b>Г)</b>&nbsp;Масса автомобиля, разрешенная заводом – изготовителем<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Д"><b>Д)</b>&nbsp;Масса пустого автомобиля готового к движению<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+          <div class="chip" draggable="true" data-letter="Е"><b>Е)</b>&nbsp;Масса автомобиля с водителем<button type="button" class="chip-remove" aria-label="Вернуть в список">×</button></div>
+        </div>
+        <div class="dnd-terms">
+          <div class="term-drop" data-term="maxMass">
+            <div class="term-title">Разрешенная макс. масса</div>
+            <div class="dropzone" data-term="maxMass" data-drop="zone"></div>
+          </div>
+          <div class="term-drop" data-term="curbMass">
+            <div class="term-title">Снаряженная масса</div>
+            <div class="dropzone" data-term="curbMass" data-drop="zone"></div>
+          </div>
+          <div class="term-drop" data-term="actualMass">
+            <div class="term-title">Фактическая масса</div>
+            <div class="dropzone" data-term="actualMass" data-drop="zone"></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="qcard" id="q6">
+      <div class="qhead">
+        <span class="qnum">6</span>
+        <h3>Как необходимо обозначить вынужденную остановку</h3>
+      </div>
+      <label class="field">
+        <span>Ответ</span>
+        <textarea data-q6 rows="2" placeholder="Напишите ответ"></textarea>
+      </label>
+    </article>
+  </section>
+
+  <!-- ================= НЕИСПРАВНОСТИ ================= -->
+  <section id="faults" class="block">
+    <header class="block-head">
+      <div>
+        <span class="eyebrow">Блок 2 · 25 пунктов</span>
+        <h2>Распределите неисправности по трем группам</h2>
+      </div>
+      <div class="block-stat"><b data-count="faults">0</b> / 25</div>
+    </header>
+
+    <div class="group-legend">
+      <div class="legend-item group-a">
+        <span class="legend-letter">A</span>
+        <div><b>Запрещается движение</b></div>
+      </div>
+      <div class="legend-item group-b">
+        <span class="legend-letter">B</span>
+        <div><b>Можно ехать только до места стоянки или ремонта</b></div>
+      </div>
+      <div class="legend-item group-c">
+        <span class="legend-letter">C</span>
+        <div><b>Можно нескоро отремонтировать</b></div>
+      </div>
+    </div>
+
+    <div id="faultsList" class="faults-list"></div>
+  </section>
+
+  <!-- ================= ЦИФРЫ ================= -->
+  <section id="numbers" class="block">
+    <header class="block-head">
+      <div>
+        <span class="eyebrow">Блок 3 · 18 значений</span>
+        <h2>Цифры Первого зачёта</h2>
+      </div>
+      <div class="block-stat"><b data-count="numbers">0</b> / 18</div>
+    </header>
+    <div class="card numbers-card">
+      <div id="numbersList" class="numbers-list"></div>
+    </div>
+  </section>
+
+  <section class="card submit-card">
+    <div>
+      <h2>Проверьте перед отправкой</h2>
+      <p id="submitNote">Заполните имя, ответьте на задания и отправьте работу преподавателю.</p>
+    </div>
+    <button type="button" class="btn primary big js-submit">Отправить работу</button>
+  </section>
+
+  <footer class="footer">
+    <span>Unit 1 · ПДД</span>
+    <div class="footer-links">
+      <a href="materials/1-glava.pdf" target="_blank" rel="noopener">Глава 1</a>
+      <a href="materials/neispravnosti.pdf" target="_blank" rel="noopener">Неисправности</a>
+      <a href="materials/cifry.pdf" target="_blank" rel="noopener">Цифры</a>
+      <a href="materials/peresechenia-task.jpg" target="_blank" rel="noopener">Задание: пересечения</a>
+    </div>
+  </footer>
+</main>
+
+<section id="success" class="success" hidden>
+  <div class="success-icon">✓</div>
+  <h2 id="successTitle">Работа отправлена</h2>
+  <p id="successLead">Сохраните номер работы — по нему преподаватель найдёт ваши ответы.</p>
+  <div class="success-id" id="successId">—</div>
+  <p class="success-name" id="successName"></p>
+  <div class="success-actions">
+    <button type="button" class="btn primary" id="downloadCopy">Скачать копию ответов (PDF)</button>
+    <button type="button" class="btn primary" id="emailCopy" hidden>Написать преподавателю</button>
+    <button type="button" class="btn" onclick="location.reload()">Новая работа</button>
+  </div>
+  <p class="success-hint" id="successHint">Откроется копия ответов — нажмите «Сохранить в PDF» и выберите «Сохранить как PDF».</p>
+</section>
+
+<div class="stickybar">
+  <div class="sticky-inner">
+    <div class="sticky-progress">
+      <span id="progressText">0 из 49</span>
+      <div class="progress"><span id="progressBar"></span></div>
+    </div>
+    <button type="button" class="btn primary js-submit">Отправить</button>
+  </div>
+</div>
+
+<div class="pdf-overlay" id="pdfOverlay" hidden>
+  <div class="pdf-bar">
+    <div class="pdf-title"><b>Копия ответов</b><span>Печать или сохранение в PDF</span></div>
+    <div class="pdf-actions">
+      <button type="button" class="btn primary" id="pdfPrint">Сохранить в PDF</button>
+      <button type="button" class="btn" id="pdfClose">Закрыть</button>
+    </div>
+  </div>
+  <iframe id="pdfFrame" class="pdf-frame" title="Копия ответов"></iframe>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="modalCancel">Отмена</button>
+      <button type="button" class="btn primary" id="modalConfirm">Продолжить</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
