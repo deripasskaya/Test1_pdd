@@ -22,7 +22,7 @@ const HEADERS = [
   "Q4 элементы", "Q4 рисунок",
   "Q5 Разрешённая масса", "Q5 Снаряжённая масса", "Q5 Фактическая масса",
   "Q6",
-  "Неисправности", "Цифры",
+  "Неисправности", "Цифры", "Оценка", "Комментарий",
 ];
 
 function doPost(e) {
@@ -63,6 +63,8 @@ function doPost(e) {
       a.q6 || "",
       formatFaults_(a.faults),
       formatNumbers_(a.numbers),
+      "",
+      "",
     ];
     sheet.appendRow(row);
 
