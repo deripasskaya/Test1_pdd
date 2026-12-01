@@ -612,7 +612,8 @@
     const img = (src, alt) => src
       ? `<img src="${src}" alt="${e(alt)}">`
       : `<p class="muted">Рисунок не прикреплён.</p>`;
-    const variant = a.q2 === "left" ? "Вариант 1" : a.q2 === "right" ? "Вариант 2" : "—";
+    const Q2_LABELS = { left: "Вариант 1", right: "Вариант 2", three: "Вариант 3" };
+    const variant = Q2_LABELS[a.q2] || "—";
     const groups = (terms, options, answers) => terms.map(([key, label]) => {
       const raw = answers?.[key];
       const arr = Array.isArray(raw) ? raw : (raw ? [raw] : []);
@@ -627,7 +628,9 @@
       <tr><td>${e(label)}</td><td class="num">${val(a.numbers?.[String(i + 1)])}</td></tr>`).join("");
     const base = new URL("./", location.href).href;
     const logo = `${base}img/logo.png`;
-    const q2img = a.q2 ? `<img class="choice" src="${base}img/q2_${a.q2 === "left" ? "left" : "right"}.png?v=2" alt="${variant}">` : "";
+    const q2img = a.q2 && Q2_LABELS[a.q2]
+      ? `<img class="choice" src="${base}img/q2_${a.q2}.png?v=2" alt="${variant}">`
+      : "";
     const date = new Date().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
     return `<!doctype html>

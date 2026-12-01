@@ -53,7 +53,7 @@ function doPost(e) {
       name,
       (a.q1 && a.q1.labels) || "",
       q1,
-      a.q2 === "left" ? "Вариант 1" : a.q2 === "right" ? "Вариант 2" : "",
+      ({ left: "Вариант 1", right: "Вариант 2", three: "Вариант 3" })[a.q2] || "",
       join_(a.q3 && a.q3.dark),
       join_(a.q3 && a.q3.lowVis),
       join_(a.q3 && a.q3.limVis),
