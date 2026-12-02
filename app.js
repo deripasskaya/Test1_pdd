@@ -93,7 +93,7 @@
   const WEIGHT_TOTAL =
     WEIGHTS.q1 + WEIGHTS.q2 + WEIGHTS.q3 + WEIGHTS.q4 + WEIGHTS.q5 + WEIGHTS.q6 +
     WEIGHTS.fault * 25 + WEIGHTS.number * 18;
-  const state = { faults: {}, numbers: {}, lastId: null, lastPayload: null };
+  const state = { faults: {}, numbers: {}, lastId: null, lastPayload: null, pdfBlob: null };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -605,12 +605,12 @@
     }
   }
 
-  function setLoading(on) {
+  function setLoading(on, label = "Отправляем…") {
     $$(".js-submit").forEach((b) => {
       b.disabled = on;
       if (on) {
         b.dataset.old = b.textContent;
-        b.textContent = "Отправляем…";
+        b.textContent = label;
       } else if (b.dataset.old) {
         b.textContent = b.dataset.old;
         delete b.dataset.old;
@@ -637,6 +637,8 @@
 
   function buildAnswerHtml(payload, id) {
     const a = payload.answers || {};
+    // Неразрывные пробелы: html2canvas теряет обычные пробелы в flex-заголовке.
+    const nb = (v) => String(v ?? "").replace(/ /g, "\u00a0");
     const e = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     }[c]));
@@ -702,8 +704,8 @@
 <header>
   <img src="${logo}" alt="Автошкола Проспект">
   <div>
-    <h1>Контрольная работа · Unit 1</h1>
-    <p>${e(payload.student.name || "Без имени")} · ${e(date)}${id ? ` · № ${e(id)}` : ""}</p>
+    <h1>Контрольная&nbsp;работа&nbsp;·&nbsp;Unit&nbsp;1</h1>
+    <p>${e(payload.student.name || "Без имени")} · ${nb(date)}${id ? ` ·&nbsp;№&nbsp;${e(id)}` : ""}</p>
   </div>
 </header>
 
@@ -748,6 +750,80 @@
 </body></html>`;
   }
 
+  async function renderPdfFrame(payload, id) {
+    const base = new URL("./", location.href).href;
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none";
+    document.body.appendChild(frame);
+    const loaded = new Promise((resolve) => { frame.onload = resolve; });
+    const html = buildAnswerHtml(payload, id).replace(
+      "</head>",
+      `<script src="${base}lib/html2pdf.bundle.min.js"><\/script></head>`
+    );
+    frame.srcdoc = html;
+    await loaded;
+    const doc = frame.contentDocument;
+    await Promise.all([...doc.images].map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve())));
+    const started = Date.now();
+    while (!frame.contentWindow.html2pdf) {
+      if (Date.now() - started > 25000) throw new Error("pdf-lib timeout");
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return frame;
+  }
+
+  async function makePdf(payload, id) {
+    const frame = await renderPdfFrame(payload, id);
+    // На телефоне снижаем разрешение: PDF уходит с мобильного интернета.
+    const small = window.matchMedia("(max-width: 640px)").matches;
+    try {
+      return await frame.contentWindow.html2pdf().set({
+        margin: 8,
+        image: { type: "jpeg", quality: small ? 0.86 : 0.92 },
+        html2canvas: {
+          scale: small ? 1.6 : 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+        },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"] },
+      }).from(frame.contentDocument.body).outputPdf("blob");
+    } finally {
+      frame.remove();
+    }
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).split(",")[1] || "");
+      fr.onerror = reject;
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  function pdfFileName(payload) {
+    const name = String(payload?.student?.name || "работа").replace(/[\\/:*?"<>|]+/g, " ").trim();
+    return `Unit 1 — ${name || "работа"}.pdf`;
+  }
+
+  function savePdfCopy(payload, id) {
+    if (!state.pdfBlob) {
+      downloadPdf(payload, id);
+      return;
+    }
+    const url = URL.createObjectURL(state.pdfBlob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = pdfFileName(payload);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
   function makeId() {
     const d = new Date();
     const p = (n) => String(n).padStart(2, "0");
@@ -757,7 +833,18 @@
   async function submitToSheet(payload) {
     const id = makeId();
     payload.id = id;
-    setLoading(true);
+    setLoading(true, "Готовим PDF…");
+    try {
+      const blob = await makePdf(payload, id);
+      if (blob && blob.size > 1000) {
+        state.pdfBlob = blob;
+        payload.pdf = await blobToBase64(blob);
+      }
+    } catch (err) {
+      // Без PDF работа всё равно уходит в таблицу.
+      console.warn("PDF не собран:", err);
+    }
+    setLoading(true, "Отправляем…");
     try {
       // Apps Script принимает text/plain без preflight; ответ opaque, но запись создаётся.
       await fetch(SHEET_URL, {
@@ -794,8 +881,10 @@
     $("#successId").textContent = id;
     $("#successName").textContent = payload.student.name;
     $("#emailCopy").hidden = true;
-    $("#successHint").textContent = "Копию ответов можно скачать в PDF.";
-    $("#downloadCopy").onclick = () => downloadPdf(payload, id);
+    $("#successHint").textContent = state.pdfBlob
+      ? "Копия ответов в PDF уже сохранена — её можно скачать по кнопке."
+      : "Копию ответов можно скачать в PDF.";
+    $("#downloadCopy").onclick = () => savePdfCopy(payload, id);
     window.scrollTo(0, 0);
   }
 

@@ -30,7 +30,7 @@ const HEADERS = [
   "Q4 элементы", "Q4 рисунок",
   "Q5 Разрешённая масса", "Q5 Снаряжённая масса", "Q5 Фактическая масса",
   "Q6",
-  "Неисправности", "Цифры", "Оценка", "Комментарий",
+  "Неисправности", "Цифры", "Оценка", "Комментарий", "PDF",
 ];
 
 function doPost(e) {
@@ -46,6 +46,7 @@ function doPost(e) {
     const folder = getFolder_();
     const q1 = saveImage_(folder, a.q1 && a.q1.image, `${data.id || "work"}-q1`);
     const q4 = saveImage_(folder, a.q4 && a.q4.image, `${data.id || "work"}-q4`);
+    const pdf = savePdf_(folder, data.pdf, `Unit 1 — ${safeName_(name)} (${data.id || "work"})`);
 
     const row = [
       data.id || "",
@@ -67,16 +68,24 @@ function doPost(e) {
       formatNumbers_(a.numbers),
       "",
       "",
+      pdf,
     ];
     sheet.appendRow(row);
 
     const rowIndex = sheet.getLastRow();
+    if (pdf) {
+      // Ссылка на PDF — кликабельным текстом в колонке «PDF».
+      sheet.getRange(rowIndex, HEADERS.length).setValue(
+        SpreadsheetApp.newRichTextValue().setText("Открыть PDF").setLinkUrl(pdf).build()
+      );
+    }
     const rowUrl = `${ss.getUrl()}#gid=${sheet.getSheetId()}&range=A${rowIndex}`;
     try {
       MailApp.sendEmail(
         Session.getEffectiveUser().getEmail(),
         `Unit 1: ${name}`,
-        `Новая работа.\n\nУченик: ${name}\nID: ${data.id || ""}\nТаблица: ${rowUrl}`
+        `Новая работа.\n\nУченик: ${name}\nID: ${data.id || ""}\nТаблица: ${rowUrl}` +
+          (pdf ? `\nPDF: ${pdf}` : "")
       );
     } catch (mailErr) {
       // Письмо не критично: ответы уже в таблице.
@@ -137,6 +146,18 @@ function saveImage_(folder, dataUrl, name) {
   // Ссылка на рисунок есть только в таблице. Если нужно, чтобы рисунок
   // открывался у всех по ссылке — раскомментируйте строку ниже.
   // file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getUrl();
+}
+
+function safeName_(name) {
+  return String(name || "работа").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "работа";
+}
+
+function savePdf_(folder, base64, name) {
+  if (!base64 || typeof base64 !== "string") return "";
+  const bytes = Utilities.base64Decode(base64);
+  const blob = Utilities.newBlob(bytes, MimeType.PDF, `${name}.pdf`);
+  const file = folder.createFile(blob);
   return file.getUrl();
 }
 
