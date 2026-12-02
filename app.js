@@ -93,7 +93,7 @@
   const WEIGHT_TOTAL =
     WEIGHTS.q1 + WEIGHTS.q2 + WEIGHTS.q3 + WEIGHTS.q4 + WEIGHTS.q5 + WEIGHTS.q6 +
     WEIGHTS.fault * 25 + WEIGHTS.number * 18;
-  const state = { faults: {}, numbers: {}, lastId: null, lastPayload: null, pdfBlob: null };
+  const state = { faults: {}, numbers: {}, lastId: null, lastPayload: null, pdfBlob: null, slowSend: false };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -609,7 +609,7 @@
     $$(".js-submit").forEach((b) => {
       b.disabled = on;
       if (on) {
-        b.dataset.old = b.textContent;
+        if (!b.dataset.old) b.dataset.old = b.textContent;
         b.textContent = label;
       } else if (b.dataset.old) {
         b.textContent = b.dataset.old;
@@ -835,7 +835,11 @@
     payload.id = id;
     setLoading(true, "Готовим PDF…");
     try {
-      const blob = await makePdf(payload, id);
+      // Если PDF собирается слишком долго (слабый телефон), отправляем ответы без него.
+      const blob = await Promise.race([
+        makePdf(payload, id),
+        new Promise((r) => setTimeout(() => r(null), 30000)),
+      ]);
       if (blob && blob.size > 1000) {
         state.pdfBlob = blob;
         payload.pdf = await blobToBase64(blob);
@@ -845,28 +849,35 @@
       console.warn("PDF не собран:", err);
     }
     setLoading(true, "Отправляем…");
-    try {
-      // Apps Script принимает text/plain без preflight; ответ opaque, но запись создаётся.
-      await fetch(SHEET_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
-      });
-      state.lastPayload = payload;
-      state.lastId = id;
-      showSheetSuccess(payload, id);
-    } catch (e) {
+    // Apps Script принимает text/plain без preflight; ответ opaque, но запись создаётся.
+    // Браузер может долго ждать редирект Google — не держим ученика у экрана.
+    let sent = null;
+    const request = fetch(SHEET_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+    }).then(
+      () => { sent = true; },
+      () => { sent = false; }
+    );
+    await Promise.race([request, new Promise((r) => setTimeout(r, 20000))]);
+    if (sent === false) {
+      setLoading(false);
       openModal(
         "Не удалось отправить",
-        "Проверьте интернет и попробуйте ещё раз. Если не получится — скачайте PDF с ответами.",
+        "Проверьте интернет и попробуйте ещё раз. Если не получится — скачайте PDF с ответами и пришлите преподавателю.",
         "Скачать PDF",
         () => downloadPdf(payload),
         "Закрыть"
       );
-    } finally {
-      setLoading(false);
+      return;
     }
+    state.lastPayload = payload;
+    state.lastId = id;
+    state.slowSend = sent === null;
+    setLoading(false);
+    showSheetSuccess(payload, id);
   }
 
   function showSheetSuccess(payload, id) {
@@ -881,9 +892,11 @@
     $("#successId").textContent = id;
     $("#successName").textContent = payload.student.name;
     $("#emailCopy").hidden = true;
-    $("#successHint").textContent = state.pdfBlob
-      ? "Копия ответов в PDF уже сохранена — её можно скачать по кнопке."
-      : "Копию ответов можно скачать в PDF.";
+    $("#successHint").textContent = state.slowSend
+      ? "Интернет отвечает медленно: если преподаватель не увидит работу, пришлите ему PDF по кнопке ниже."
+      : state.pdfBlob
+        ? "Копия ответов в PDF уже сохранена — её можно скачать по кнопке."
+        : "Копию ответов можно скачать в PDF.";
     $("#downloadCopy").onclick = () => savePdfCopy(payload, id);
     window.scrollTo(0, 0);
   }
