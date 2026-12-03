@@ -113,12 +113,10 @@ function ensureSheet_(ss) {
     ? []
     : sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
   if (header.join("|") !== HEADERS.join("|")) {
+    // Пишем только строку заголовка. Строки с ответами не трогаем:
+    // скрипт никогда не удаляет и не перезаписывает старые работы.
+    // «1:60» больше не превращается в «2:00» из-за префикса «№» в тексте.
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
-    // Колонки с текстом ответов держим текстовыми: иначе Google Таблицы
-    // превращают «1:60» в время «2:00» и портят ответ.
-    [4, 10, 16, 17].forEach((col) => {
-      sheet.getRange(1, col, Math.max(sheet.getMaxRows(), 2), 1).setNumberFormat("@");
-    });
   }
   sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
   sheet.setFrozenRows(1);
