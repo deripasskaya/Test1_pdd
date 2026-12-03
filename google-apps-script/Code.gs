@@ -15,6 +15,7 @@
  * 6. Вставьте его в config.js сайта в поле submitUrl.
  */
 
+const VERSION = "3";
 const SHEET_NAME = "Ответы";
 const FOLDER_NAME = "Unit1 ответы";
 
@@ -91,14 +92,14 @@ function doPost(e) {
       // Письмо не критично: ответы уже в таблице.
     }
 
-    return json_({ ok: true, id: data.id || "", row: rowIndex });
+    return json_({ ok: true, id: data.id || "", row: rowIndex, version: VERSION });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   }
 }
 
 function doGet() {
-  return json_({ ok: true, service: "Unit1" });
+  return json_({ ok: true, service: "Unit1", version: VERSION });
 }
 
 function openSheet_() {
