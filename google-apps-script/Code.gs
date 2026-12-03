@@ -15,7 +15,7 @@
  * 6. Вставьте его в config.js сайта в поле submitUrl.
  */
 
-const VERSION = "3";
+const VERSION = "4";
 const SHEET_NAME = "Ответы";
 const FOLDER_NAME = "Unit1 ответы";
 
@@ -76,7 +76,7 @@ function doPost(e) {
     const rowIndex = sheet.getLastRow();
     if (pdf) {
       // Ссылка на PDF — кликабельным текстом в колонке «PDF».
-      sheet.getRange(rowIndex, HEADERS.length).setValue(
+      sheet.getRange(rowIndex, HEADERS.length).setRichTextValue(
         SpreadsheetApp.newRichTextValue().setText("Открыть PDF").setLinkUrl(pdf).build()
       );
     }
