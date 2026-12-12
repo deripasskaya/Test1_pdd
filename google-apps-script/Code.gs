@@ -15,7 +15,7 @@
  * 6. Вставьте его в config.js сайта в поле submitUrl.
  */
 
-const VERSION = "4";
+const VERSION = "5";
 const SHEET_NAME = "Ответы";
 const FOLDER_NAME = "Unit1 ответы";
 
@@ -37,17 +37,35 @@ const HEADERS = [
 function doPost(e) {
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const id = String(data.id || "");
+    const ss = openSheet_();
+    const sheet = ensureSheet_(ss);
+    const folder = getFolder_();
+
+    // Второй запрос: только PDF к уже сохранённой работе.
+    if (data.pdfOnly) {
+      const rowIndex = findRow_(sheet, id);
+      if (!rowIndex) return json_({ ok: false, error: "row not found" });
+      const name = String(sheet.getRange(rowIndex, 3).getValue() || "работа");
+      const pdf = savePdf_(folder, data.pdf, `Unit 1 — ${safeName_(name)} (${id})`);
+      if (pdf) setPdfLink_(sheet, rowIndex, id, pdf);
+      return json_({ ok: true, pdf: pdf, version: VERSION });
+    }
+
     const a = data.answers || {};
     const name = String((data.student && data.student.name) || "").trim();
     if (!name) return json_({ ok: false, error: "no name" });
 
-    const ss = openSheet_();
-    const sheet = ensureSheet_(ss);
+    // Повторная отправка с тем же ID не создаёт вторую строку.
+    const existing = findRow_(sheet, id);
+    if (existing) {
+      return json_({ ok: true, id: id, row: existing, duplicate: true, version: VERSION });
+    }
 
-    const folder = getFolder_();
-    const q1 = saveImage_(folder, a.q1 && a.q1.image, `${data.id || "work"}-q1`);
-    const q4 = saveImage_(folder, a.q4 && a.q4.image, `${data.id || "work"}-q4`);
-    const pdf = savePdf_(folder, data.pdf, `Unit 1 — ${safeName_(name)} (${data.id || "work"})`);
+    const q1 = saveImage_(folder, a.q1 && a.q1.image, `${id || "work"}-q1`);
+    const q4 = saveImage_(folder, a.q4 && a.q4.image, `${id || "work"}-q4`);
+    // Старые страницы могли прислать PDF сразу — поддерживаем и это.
+    const pdf = savePdf_(folder, data.pdf, `Unit 1 — ${safeName_(name)} (${id || "work"})`);
 
     const row = [
       data.id || "",
@@ -74,12 +92,7 @@ function doPost(e) {
     sheet.appendRow(row);
 
     const rowIndex = sheet.getLastRow();
-    if (pdf) {
-      // Ссылка на PDF — кликабельным текстом в колонке «PDF».
-      sheet.getRange(rowIndex, HEADERS.length).setRichTextValue(
-        SpreadsheetApp.newRichTextValue().setText("Открыть PDF").setLinkUrl(pdf).build()
-      );
-    }
+    if (pdf) setPdfLink_(sheet, rowIndex, id, pdf);
     const rowUrl = `${ss.getUrl()}#gid=${sheet.getSheetId()}&range=A${rowIndex}`;
     try {
       MailApp.sendEmail(
@@ -98,8 +111,40 @@ function doPost(e) {
   }
 }
 
-function doGet() {
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const id = String(p.id || "");
+  if (id) {
+    const ss = openSheet_();
+    const sheet = ss.getSheetByName(SHEET_NAME);
+    const res = { ok: true, found: !!(sheet && findRow_(sheet, id)), version: VERSION };
+    const cb = String(p.callback || "").replace(/[^A-Za-z0-9_$.]/g, "");
+    if (cb) {
+      // JSONP: сайт спрашивает таблицу, дошла ли работа.
+      return ContentService.createTextOutput(`${cb}(${JSON.stringify(res)})`)
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return json_(res);
+  }
   return json_({ ok: true, service: "Unit1", version: VERSION });
+}
+
+function findRow_(sheet, id) {
+  if (!id) return 0;
+  const last = sheet.getLastRow();
+  if (last < 2) return 0;
+  const values = sheet.getRange(2, 1, last - 1, 1).getValues();
+  const key = String(id);
+  for (let i = 0; i < values.length; i++) {
+    if (String(values[i][0]) === key) return i + 2;
+  }
+  return 0;
+}
+
+function setPdfLink_(sheet, rowIndex, id, url) {
+  sheet.getRange(rowIndex, HEADERS.length).setRichTextValue(
+    SpreadsheetApp.newRichTextValue().setText("Открыть PDF").setLinkUrl(url).build()
+  );
 }
 
 function openSheet_() {

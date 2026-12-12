@@ -93,7 +93,7 @@
   const WEIGHT_TOTAL =
     WEIGHTS.q1 + WEIGHTS.q2 + WEIGHTS.q3 + WEIGHTS.q4 + WEIGHTS.q5 + WEIGHTS.q6 +
     WEIGHTS.fault * 25 + WEIGHTS.number * 18;
-  const state = { faults: {}, numbers: {}, lastId: null, lastPayload: null, pdfBlob: null, slowSend: false };
+  const state = { faults: {}, numbers: {}, lastId: null, lastPayload: null, pdfBlob: null, pdfPromise: null, slowSend: false };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -809,7 +809,10 @@
     return `Unit 1 — ${name || "работа"}.pdf`;
   }
 
-  function savePdfCopy(payload, id) {
+  async function savePdfCopy(payload, id) {
+    if (!state.pdfBlob && state.pdfPromise) {
+      try { await state.pdfPromise; } catch (e) { /* ignore */ }
+    }
     if (!state.pdfBlob) {
       downloadPdf(payload, id);
       return;
@@ -830,54 +833,103 @@
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(16).slice(2, 8)}`;
   }
 
-  async function submitToSheet(payload) {
-    const id = makeId();
-    payload.id = id;
-    setLoading(true, "Готовим PDF…");
-    try {
-      // Если PDF собирается слишком долго (слабый телефон), отправляем ответы без него.
-      const blob = await Promise.race([
-        makePdf(payload, id),
-        new Promise((r) => setTimeout(() => r(null), 30000)),
-      ]);
-      if (blob && blob.size > 1000) {
-        state.pdfBlob = blob;
-        payload.pdf = await blobToBase64(blob);
+  function jsonpCheck(id) {
+    return new Promise((resolve) => {
+      const cb = "__pddCheck" + Math.random().toString(36).slice(2);
+      const script = document.createElement("script");
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        script.remove();
+        try { delete window[cb]; } catch (e) { /* ignore */ }
+        resolve(result);
+      };
+      window[cb] = (res) => finish(res && res.found ? "found" : "missing");
+      script.onerror = () => finish("error");
+      const timer = setTimeout(() => finish("error"), 8000);
+      const sep = SHEET_URL.includes("?") ? "&" : "?";
+      script.src = `${SHEET_URL}${sep}id=${encodeURIComponent(id)}&callback=${cb}&t=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
+
+  // Спрашиваем таблицу, появилась ли строка с этой работой.
+  async function waitForDelivery(id) {
+    let answered = false;
+    let errors = 0;
+    for (let i = 0; i < 10; i++) {
+      const result = await jsonpCheck(id);
+      if (result === "found") return "found";
+      if (result === "error") {
+        if (++errors >= 3) return "unknown";
+      } else {
+        errors = 0;
+        answered = true;
       }
-    } catch (err) {
-      // Без PDF работа всё равно уходит в таблицу.
-      console.warn("PDF не собран:", err);
+      await new Promise((r) => setTimeout(r, 2000));
     }
+    return answered ? "missing" : "unknown";
+  }
+
+  // PDF собираем и отправляем вторым запросом, когда ответы уже сохранены.
+  function sendPdf(payload, id) {
+    if (state.pdfPromise) return state.pdfPromise;
+    state.pdfPromise = (async () => {
+      try {
+        const blob = await makePdf(payload, id);
+        if (!blob || blob.size < 1000) return;
+        state.pdfBlob = blob;
+        const base64 = await blobToBase64(blob);
+        await fetch(SHEET_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ id, pdfOnly: true, pdf: base64, clientTime: new Date().toISOString() }),
+        });
+        const hint = $("#successHint");
+        if (hint && !state.slowSend) hint.textContent = "Копия ответов в PDF сохранена в таблице.";
+      } catch (err) {
+        console.warn("PDF не собран:", err);
+      }
+    })();
+    return state.pdfPromise;
+  }
+
+  async function submitToSheet(payload, retryId) {
+    const id = retryId || makeId();
+    payload.id = id;
+    delete payload.pdf;
+    state.pdfBlob = null;
+    state.pdfPromise = null;
     setLoading(true, "Отправляем…");
+    // Ответы уходят сразу, без PDF — так работа доходит быстрее и надёжнее.
     // Apps Script принимает text/plain без preflight; ответ opaque, но запись создаётся.
-    // Браузер может долго ждать редирект Google — не держим ученика у экрана.
-    let sent = null;
-    const request = fetch(SHEET_URL, {
+    fetch(SHEET_URL, {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload),
-    }).then(
-      () => { sent = true; },
-      () => { sent = false; }
-    );
-    await Promise.race([request, new Promise((r) => setTimeout(r, 20000))]);
-    if (sent === false) {
-      setLoading(false);
+    }).catch(() => {});
+    const delivery = await waitForDelivery(id);
+    setLoading(false);
+    if (delivery === "missing") {
       openModal(
-        "Не удалось отправить",
-        "Проверьте интернет и попробуйте ещё раз. Если не получится — скачайте PDF с ответами и пришлите преподавателю.",
+        "Работа не дошла",
+        "Сервер не подтвердил отправку. Проверьте интернет и попробуйте ещё раз: ответы сохранятся, повторная отправка не создаст дубль.",
+        "Отправить ещё раз",
+        () => submitToSheet(payload, id),
         "Скачать PDF",
-        () => downloadPdf(payload),
-        "Закрыть"
+        () => downloadPdf(payload)
       );
       return;
     }
     state.lastPayload = payload;
     state.lastId = id;
-    state.slowSend = sent === null;
-    setLoading(false);
+    state.slowSend = delivery === "unknown";
     showSheetSuccess(payload, id);
+    sendPdf(payload, id);
   }
 
   function showSheetSuccess(payload, id) {
@@ -952,19 +1004,22 @@
 
   /* ---------------- modal ---------------- */
   let modalHandler = null;
-  function openModal(title, body, confirmText = "Продолжить", onConfirm = null, cancelText = "Отмена") {
+  let modalCancelHandler = null;
+  function openModal(title, body, confirmText = "Продолжить", onConfirm = null, cancelText = "Отмена", onCancel = null) {
     $("#modalTitle").textContent = title;
     $("#modalBody").textContent = body;
     $("#modalConfirm").textContent = confirmText;
     $("#modalCancel").textContent = cancelText;
     $("#modalCancel").hidden = !cancelText;
     modalHandler = onConfirm;
+    modalCancelHandler = onCancel;
     $("#modal").hidden = false;
     $("#modalConfirm").focus();
   }
   function closeModal() {
     $("#modal").hidden = true;
     modalHandler = null;
+    modalCancelHandler = null;
   }
 
   /* ---------------- init ---------------- */
@@ -995,7 +1050,11 @@
       try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { /* ignore */ }
     });
 
-    $("#modalCancel").addEventListener("click", closeModal);
+    $("#modalCancel").addEventListener("click", () => {
+      const fn = modalCancelHandler;
+      closeModal();
+      if (fn) fn();
+    });
     $("#modalConfirm").addEventListener("click", () => {
       const fn = modalHandler;
       closeModal();
